@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="grid grid-cols-12 gap-8">
+    <!-- SOL TARAF: FORM -->
+    <div class="col-span-7 bg-white p-12 rounded-[3.5rem] border border-slate-100 shadow-sm mx-auto w-full">
+        <div class="text-center mb-10">
+            <h2 class="page-header">Malzeme Çıkışı</h2>
+            <p class="page-sub uppercase tracking-widest">Üretim Teslim Kaydı</p>
+        </div>
+
+        <form action="/stok_cikis" method="POST" class="space-y-6 max-w-2xl mx-auto">
+            <div>
+                <label>Teslim Alan Personel</label>
+                <input type="text" name="personel" placeholder="Operatör İsim Soyisim"
+                       class="w-full" required>
+            </div>
+
+            <div class="grid grid-cols-3 gap-4">
+                <div>
+                    <label>Kategori</label>
+                    <select id="exit-category" onchange="filterExitBrands()" class="w-full" required>
+                        <option value="" selected disabled>Seçiniz</option>
+                        {% for k in kategoriler %}
+                        <option value="{{ k.kategori }}">{{ k.kategori }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Marka</label>
+                    <select id="exit-brand" onchange="filterExitModels()" class="w-full" disabled required>
+                        <option value="">Kategori Seçin...</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Model / Ürün</label>
+                    <select id="exit-model" name="urun_id" class="w-full" disabled required>
+                        <option value="">Marka Seçin...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <label>Miktar</label>
+                <input type="number" name="miktar" placeholder="Çıkış miktarını giriniz..." class="w-full" required>
+            </div>
+
+            <div>
+                <label>Açıklama / İş Emri No</label>
+                <textarea name="not" rows="3" placeholder="Notunuzu buraya giriniz..." class="w-full"></textarea>
+            </div>
+
+            <button type="submit" class="btn-minnes w-full py-5 text-sm text-white font-black uppercase tracking-widest transition active:scale-95">
+                TESLİMATI TAMAMLA
+            </button>
+        </form>
+    </div>
+
+    <!-- SAĞ TARAF: SON HAREKETLER -->
+    <div class="col-span-5 flex flex-col h-[calc(100vh-140px)]">
+        <label class="ml-4 mb-4">Son Hareketler</label>
+        <div class="flex-1 bg-white rounded-[2.5rem] border border-slate-100 p-6 space-y-4 shadow-sm overflow-y-auto">
+            {% for c in son_cikislar %}
+            <div class="flex justify-between items-center p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                <div>
+                    <p class="font-bold text-slate-800 text-xs">{{ c.ad }}</p>
+                    <p class="text-[9px] font-medium text-slate-400 mt-1 uppercase">{{ c.kisi }}</p>
+                </div>
+                <div class="text-right">
+                    <div class="font-black text-lg text-red-500">-{{ c.miktar }} Adet</div>
+                    <p class="text-[8px] font-bold text-slate-300 uppercase">{{ c.tarih.split(' ')[0] }}</p>
+                </div>
+            </div>
+            {% endfor %}
+            {% if not son_cikislar %}
+            <div class="h-full flex flex-col items-center justify-center opacity-30" style="color:#0094CE">
+                <i class="fa-solid fa-clock-rotate-left text-5xl mb-3"></i>
+                <p class="text-[10px] font-black uppercase tracking-widest">Kayıt Bulunmuyor</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script type="application/json" id="products-data">{{ urunler | tojson }}</script>
+<script>
+const products = JSON.parse(document.getElementById('products-data').textContent);
+
+function filterExitBrands() {
+    const cat = document.getElementById('exit-category').value;
+    const brandSelect = document.getElementById('exit-brand');
+    const modelSelect = document.getElementById('exit-model');
+    
+    brandSelect.innerHTML = '<option value="" disabled selected>Marka Seçin</option>';
+    modelSelect.innerHTML = '<option value="">Model Seçin</option>';
+    modelSelect.disabled = true;
+
+    if (cat) {
+        // Seçilen kategoriye ait markaları filtrele
+        const filteredBrands = [...new Set(products.filter(p => p.kategori === cat).map(p => p.marka))];
+        filteredBrands.forEach(b => {
+            if(b) brandSelect.innerHTML += `<option value="${b}">${b}</option>`;
+        });
+        brandSelect.disabled = false;
+    } else {
+        brandSelect.disabled = true;
+    }
+}
+
+function filterExitModels() {
+    const cat = document.getElementById('exit-category').value;
+    const brand = document.getElementById('exit-brand').value;
+    const modelSelect = document.getElementById('exit-model');
+    
+    modelSelect.innerHTML = '<option value="" disabled selected>Model Seçin</option>';
+
+    if (brand) {
+        // Kategori ve Markaya uyan ürünleri/modelleri getir
+        const filteredModels = products.filter(p => p.kategori === cat && p.marka === brand);
+        filteredModels.forEach(p => {
+            modelSelect.innerHTML += `<option value="${p.id}">${p.ad} (${p.model})</option>`;
+        });
+        modelSelect.disabled = false;
+    } else {
+        modelSelect.disabled = true;
+    }
+}
+</script>
+<!-- BAŞARI OVERLAY -->
+<div id="basari-overlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-6">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm" onclick="kapat()"></div>
+    <div id="basari-kart" class="relative bg-white rounded-[2.5rem] p-10 max-w-sm w-full shadow-2xl text-center"
+         style="opacity:0;transform:scale(0.95) translateY(8px);transition:opacity 0.28s var(--ease-out),transform 0.32s var(--ease-spring)">
+
+        <!-- Checkmark dairesi -->
+        <div class="mx-auto w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mb-6">
+            <svg viewBox="0 0 48 48" class="w-11 h-11" fill="none">
+                <circle cx="24" cy="24" r="20" stroke="#bbf7d0" stroke-width="2.5"/>
+                <path id="check-path" d="M13 24l9 9 13-16"
+                      stroke="#22c55e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"
+                      stroke-dasharray="35" stroke-dashoffset="35"
+                      style="transition:stroke-dashoffset 0.55s cubic-bezier(0.4,0,0.2,1) 0.2s"/>
+            </svg>
+        </div>
+
+        <h3 class="text-xl font-black text-slate-900 mb-1">Teslim Tamamlandı!</h3>
+        <p class="text-xs text-slate-400 mb-6">İşlem başarıyla kaydedildi.</p>
+
+        <!-- Bilgi kartı -->
+        <div class="bg-slate-50 rounded-2xl p-5 mb-6 text-left space-y-3">
+            <div class="flex justify-between items-start gap-4">
+                <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold mt-0.5 shrink-0">Ürün</span>
+                <span id="b-urun" class="text-sm font-bold text-slate-800 text-right"></span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Miktar</span>
+                <span id="b-miktar" class="text-lg font-black text-green-600"></span>
+            </div>
+            <div class="flex justify-between items-center">
+                <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Teslim Alan</span>
+                <span id="b-kisi" class="text-sm font-semibold text-slate-700"></span>
+            </div>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="h-1 bg-slate-100 rounded-full overflow-hidden mb-2">
+            <div id="b-progress" class="h-full bg-green-400 rounded-full w-full"
+                 style="transition:width 3.6s linear"></div>
+        </div>
+        <p class="text-[10px] text-slate-400">Otomatik kapanıyor...</p>
+    </div>
+</div>
+
+<script>
+(function() {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get('ok') !== '1') return;
+
+    history.replaceState({}, '', '/talep');
+
+    document.getElementById('b-urun').textContent   = p.get('ad') || '';
+    document.getElementById('b-miktar').textContent = (p.get('miktar') || '') + ' ' + (p.get('birim') || 'Adet');
+    document.getElementById('b-kisi').textContent   = p.get('kisi') || '';
+
+    const overlay = document.getElementById('basari-overlay');
+    const kart    = document.getElementById('basari-kart');
+    const check   = document.getElementById('check-path');
+    const bar     = document.getElementById('b-progress');
+
+    overlay.classList.remove('hidden');
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        kart.style.opacity   = '1';
+        kart.style.transform = 'scale(1) translateY(0)';
+        check.style.strokeDashoffset = '0';
+        setTimeout(() => { bar.style.width = '0'; }, 80);
+    }));
+
+    setTimeout(kapat, 3700);
+})();
+
+function kapat() {
+    const kart = document.getElementById('basari-kart');
+    kart.style.opacity   = '0';
+    kart.style.transform = 'scale(0.92) translateY(8px)';
+    setTimeout(() => document.getElementById('basari-overlay').classList.add('hidden'), 320);
+}
+</script>
+{% endblock %}

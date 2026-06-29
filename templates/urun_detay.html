@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="flex items-center gap-6 mb-8">
+    <a href="/stoklar" class="bg-white w-10 h-10 rounded-xl border flex items-center justify-center hover:bg-slate-50 shadow-sm transition">
+        <span style="color:#0094CE;font-size:1rem;font-weight:900;line-height:1">‹</span>
+    </a>
+    <h1 class="page-header" style="color:#0094CE">{{ urun.ad }} Geçmiş Kayıtları</h1>
+</div>
+
+<div class="grid grid-cols-3 gap-8 h-[calc(100vh-180px)]">
+    <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm flex flex-col items-center">
+        <img src="{{ url_for('static', filename='uploads/' + urun.resim) if urun.resim else url_for('static', filename='uploads/minnes_logo.jpeg') }}" class="w-48 h-48 rounded-3xl object-cover shadow-lg mb-8">
+        
+        <div class="w-full space-y-4 bg-slate-50 p-6 rounded-3xl">
+            <div class="grid grid-cols-2 gap-4 border-b pb-4">
+                <div><label>Marka</label><p class="text-xs font-semibold">{{ urun.marka }}</p></div>
+                <div><label>Model</label><p class="text-xs font-semibold">{{ urun.model }}</p></div>
+            </div>
+            <div class="pt-2">
+                <label>Mevcut Stok</label>
+                <div class="flex items-end gap-2">
+                    <div class="text-5xl font-black" style="color:#0094CE">{{ urun.mevcut_stok }}</div>
+                    <div class="text-sm font-bold text-slate-400 mb-1">{{ urun.birim or 'Adet' }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-span-2 bg-white p-8 rounded-[3rem] border shadow-sm flex flex-col overflow-hidden">
+        <h3 class="font-black mb-6 uppercase text-[10px] tracking-widest text-slate-400">İşlem Hareketleri</h3>
+        <div class="flex-1 overflow-y-auto space-y-3 pr-2">
+            {% for h in gecmis %}
+            <div class="flex justify-between items-center p-4 rounded-xl border {% if h.tip == 'GİRİŞ' %} bg-green-50/50 border-green-100 {% else %} bg-orange-50/50 border-orange-100 {% endif %}">
+                <div>
+                    <div class="text-slate-800 text-sm font-medium">{{ h.tip }} ({{ h.miktar }} {{ urun.birim or 'Adet' }})</div>
+                    <div class="text-[10px] text-slate-400 mt-1">{{ h.tarih }} • SORUMLU: {{ h.kisi }}</div>
+                </div>
+                {% if session.get('admin') and h.fiyat %}<div class="text-xs font-semibold text-slate-500">{{ h.fiyat }} {{ h.para_birimi }}</div>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

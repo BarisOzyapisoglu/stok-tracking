@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="page-header">Toplu Ürün Girişi</h1>
+        <p class="page-sub">Birden fazla ürünü aynı anda sisteme kaydedin</p>
+    </div>
+    <a href="/stoklar" class="btn-gray px-6 py-3 text-xs flex items-center gap-2 uppercase font-bold">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Stok Yönetimine Dön
+    </a>
+</div>
+
+<form action="/toplu_giris_kaydet" method="POST" id="toplu-form">
+
+    <!-- Sorumlu Kişi + ipucu -->
+    <div class="bg-white rounded-2xl border border-slate-100 p-5 mb-4 shadow-sm flex items-end gap-8">
+        <div class="max-w-xs w-full">
+            <label>Sorumlu Kişi</label>
+            <input type="text" name="usta" value="{{ depo_sorumlusu.ad or '' }}"
+                   placeholder="Ad Soyad" class="w-full bg-blue-50/50 font-bold" required>
+        </div>
+        <div class="text-xs text-slate-400 pb-1">
+            <p class="font-semibold text-slate-500 mb-0.5">Excel'den yapıştırma:</p>
+            <p>Excel'deki satırları kopyalayıp <strong>Ürün Adı</strong> hücresine yapıştırın.<br>
+               Sütun sırası: <span class="font-mono bg-slate-100 px-1 rounded">Ürün Adı · Kategori · Marka · Model · Birim · Miktar · Alış Fiyatı</span></p>
+        </div>
+    </div>
+
+    <!-- Tablo -->
+    <div class="bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden mb-4">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left toplu-tablo" id="toplu-tablo">
+                <thead class="bg-slate-50 border-b border-slate-100">
+                    <tr>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-300 uppercase tracking-widest w-8 text-center">#</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest min-w-[180px]">Ürün Adı <span class="text-red-400">*</span></th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest min-w-[120px]">Kategori</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest min-w-[110px]">Marka</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest min-w-[110px]">Model</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest w-24">Birim</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest w-24">Miktar</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest min-w-[110px]">Alış Fiyatı</th>
+                        <th class="px-3 py-3.5 text-[9px] font-bold text-slate-400 uppercase tracking-widest w-16">Para</th>
+                        <th class="w-8"></th>
+                    </tr>
+                </thead>
+                <tbody id="giris-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Alt bar -->
+    <div class="flex items-center justify-between">
+        <button type="button" onclick="addRow()"
+                class="btn-gray px-6 py-3 text-xs flex items-center gap-2 uppercase font-bold">
+            <span class="text-base font-black leading-none">+</span> Satır Ekle
+        </button>
+        <div class="flex items-center gap-4">
+            <span id="satir-info" class="text-xs text-slate-400 font-semibold"></span>
+            <button type="submit" class="btn-minnes px-12 py-4 text-sm text-white">
+                SİSTEME AKTAR
+            </button>
+        </div>
+    </div>
+</form>
+
+<style>
+/* Tablo hücre input'ları sade görünsün */
+.toplu-tablo input[type=text],
+.toplu-tablo input[type=number],
+.toplu-tablo select {
+    border: none !important;
+    border-radius: 6px !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+    width: 100%;
+    background: transparent !important;
+    box-shadow: none !important;
+    transition: background 100ms ease, box-shadow 100ms ease !important;
+}
+.toplu-tablo input:focus,
+.toplu-tablo select:focus {
+    background: #eff8ff !important;
+    box-shadow: 0 0 0 2px rgba(0,148,206,0.18) !important;
+    border: none !important;
+    outline: none !important;
+}
+.toplu-tablo tbody tr {
+    border-bottom: 1px solid #f1f5f9;
+    transition: background 100ms ease;
+}
+.toplu-tablo tbody tr:hover { background: #fafbfc; }
+.toplu-tablo td { padding: 3px 6px; vertical-align: middle; }
+.toplu-tablo td.num { color: #cbd5e1; font-size: 11px; font-weight: 700; text-align: center; user-select: none; }
+.del-btn {
+    width: 24px; height: 24px; border-radius: 6px; border: none;
+    background: transparent; color: #e2e8f0; cursor: pointer;
+    font-size: 13px; display: flex; align-items: center; justify-content: center; margin: auto;
+    transition: background 100ms ease, color 100ms ease;
+}
+.del-btn:hover { background: #fee2e2; color: #ef4444; }
+</style>
+
+<script>
+const BIRIMLER = ['Adet','Metre','Kg','Litre','Rulo','Paket','Kutu','Takım'];
+const PARALAR = ['₺','$','€'];
+
+function mkSelect(name, options, val) {
+    return '<select name="'+name+'">' + options.map(o =>
+        '<option'+(o===val?' selected':'')+'>'+o+'</option>'
+    ).join('') + '</select>';
+}
+function esc(v) {
+    return String(v||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+}
+
+function addRow(d) {
+    d = d || [];
+    const tbody = document.getElementById('giris-tbody');
+    const n = tbody.rows.length + 1;
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+        '<td class="num">'+n+'</td>' +
+        '<td><input name="ad[]" type="text" value="'+esc(d[0])+'" placeholder="Ürün adı"></td>' +
+        '<td><input name="kategori[]" type="text" value="'+esc(d[1])+'" placeholder="Kategori"></td>' +
+        '<td><input name="marka[]" type="text" value="'+esc(d[2])+'" placeholder="Marka"></td>' +
+        '<td><input name="model[]" type="text" value="'+esc(d[3])+'" placeholder="Model"></td>' +
+        '<td>'+mkSelect('birim[]', BIRIMLER, d[4]||'Adet')+'</td>' +
+        '<td><input name="stok[]" type="number" min="0" value="'+esc(d[5])+'" placeholder="0"></td>' +
+        '<td><input name="fiyat[]" type="text" value="'+esc(d[6])+'" placeholder="0.00"></td>' +
+        '<td>'+mkSelect('para_birimi[]', PARALAR, d[7]||'₺')+'</td>' +
+        '<td><button type="button" class="del-btn" onclick="removeRow(this)">✕</button></td>';
+    tbody.appendChild(tr);
+    updateInfo();
+    return tr;
+}
+
+function removeRow(btn) {
+    btn.closest('tr').remove();
+    renumber();
+    updateInfo();
+}
+
+function renumber() {
+    document.querySelectorAll('#giris-tbody tr td.num').forEach((td, i) => td.textContent = i + 1);
+}
+
+function updateInfo() {
+    const n = document.getElementById('giris-tbody').rows.length;
+    document.getElementById('satir-info').textContent = n + ' satır hazır';
+}
+
+// Başlangıçta 8 boş satır
+for (let i = 0; i < 8; i++) addRow();
+
+// Excel'den yapıştırma desteği
+document.getElementById('toplu-tablo').addEventListener('paste', function(e) {
+    const active = document.activeElement;
+    if (!active || !active.closest('#toplu-tablo')) return;
+
+    const raw = (e.clipboardData || window.clipboardData).getData('text');
+    if (!raw.includes('\t') && !raw.includes('\n')) return;
+    e.preventDefault();
+
+    const pastedRows = raw.trim().split(/\r?\n/).map(r => r.split('\t'));
+    const tbody = document.getElementById('giris-tbody');
+    const curTr = active.closest('tr');
+    const startRowIdx = curTr ? Array.from(tbody.rows).indexOf(curTr) : tbody.rows.length;
+
+    // Hangi sütundan başlıyoruz?
+    const allInputs = curTr ? Array.from(curTr.querySelectorAll('input[name],select[name]')) : [];
+    const startColIdx = allInputs.indexOf(active);
+    const colStart = startColIdx < 0 ? 0 : startColIdx;
+
+    pastedRows.forEach((cols, ri) => {
+        let tr;
+        const tIdx = startRowIdx + ri;
+        if (tIdx < tbody.rows.length) {
+            tr = tbody.rows[tIdx];
+        } else {
+            tr = addRow();
+        }
+        const inputs = Array.from(tr.querySelectorAll('input[name],select[name]'));
+        cols.forEach((val, ci) => {
+            const iIdx = colStart + ci;
+            if (iIdx < inputs.length) inputs[iIdx].value = val.trim();
+        });
+    });
+
+    renumber();
+    updateInfo();
+});
+
+// Form gönderilmeden önce boş satırları temizle
+document.getElementById('toplu-form').addEventListener('submit', function() {
+    document.querySelectorAll('#giris-tbody tr').forEach(tr => {
+        const adInput = tr.querySelector('input[name="ad[]"]');
+        if (!adInput || !adInput.value.trim()) tr.remove();
+    });
+});
+</script>
+{% endblock %}

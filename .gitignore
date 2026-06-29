@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Veritabanı (gerçek veri içerir)
+*.db
+*.sqlite3
+
+# SSL sertifikaları
+cert.pem
+key.pem
+
+# Yüklenen fotoğraflar (kullanıcı verisi)
+static/uploads/
+!static/uploads/.gitkeep
+
+# Claude Code
+.claude/
+.agents/
+skills-lock.json
+
+# Windows
+nssm.exe
+nssm
+
+# Ortam değişkenleri
+.env

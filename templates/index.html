@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% block content %}
+<!-- HEADER -->
+<div class="flex justify-between items-start mb-7">
+    <div>
+        <h1 class="page-header">Fabrika Analiz Merkezi</h1>
+        <p class="page-sub">Gerçek zamanlı envanter ve verimlilik raporu.</p>
+    </div>
+    <div class="bg-white border rounded-xl px-5 py-2.5 text-xs font-bold text-slate-400 shadow-sm uppercase tracking-widest flex items-center gap-2">
+        <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse inline-block"></span>
+        Bugün: <span class="text-slate-800 ml-1">{{ datetime_now }}</span>
+    </div>
+</div>
+
+<!-- STAT KARTLARI -->
+<div class="grid grid-cols-4 gap-5 mb-7">
+    <!-- Envanter Değeri -->
+    <div class="bg-white p-6 rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-default">
+        <div class="flex items-start justify-between mb-3">
+            <label>Envanter Değeri</label>
+            <span class="text-lg">💰</span>
+        </div>
+        <div class="text-2xl font-black text-slate-900" id="counter-deger">—</div>
+        <div class="text-[10px] text-green-500 font-black mt-2 uppercase tracking-widest">↑ Aktif Stok</div>
+    </div>
+
+    <!-- Kritik Stok -->
+    <div class="bg-white p-6 rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-default {% if kritik_sayisi > 0 %}border-l-4 border-l-red-500{% endif %}">
+        <div class="flex items-start justify-between mb-3">
+            <label>Kritik Stok</label>
+            {% if kritik_sayisi > 0 %}
+            <span class="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse mt-1"></span>
+            {% else %}
+            <span class="text-lg">✅</span>
+            {% endif %}
+        </div>
+        <div class="text-2xl font-black {% if kritik_sayisi > 0 %}text-red-600{% else %}text-green-500{% endif %}" id="counter-kritik">—</div>
+        <div class="text-[10px] {% if kritik_sayisi > 0 %}text-red-400{% else %}text-green-400{% endif %} font-black mt-2 uppercase tracking-widest">
+            {% if kritik_sayisi > 0 %}⚠ Acil Tedarik Gerekli{% else %}Tüm Stoklar Normal{% endif %}
+        </div>
+    </div>
+
+    <!-- Ürün Çeşidi -->
+    <div class="bg-white p-6 rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-default">
+        <div class="flex items-start justify-between mb-3">
+            <label>Ürün Çeşidi</label>
+            <span class="text-lg">📦</span>
+        </div>
+        <div class="text-2xl font-black text-slate-900" id="counter-urun">—</div>
+        <div class="text-[10px] text-blue-400 font-black mt-2 uppercase tracking-widest">Kayıtlı Malzeme</div>
+    </div>
+
+    <!-- Sistem Durumu -->
+    <div class="bg-white p-6 rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-1 cursor-default">
+        <div class="flex items-start justify-between mb-3">
+            <label>Sistem Durumu</label>
+            <span class="w-2.5 h-2.5 bg-green-400 rounded-full animate-pulse mt-1"></span>
+        </div>
+        <div class="text-2xl font-black text-green-600">Aktif</div>
+        <div class="text-[10px] text-green-400 font-black mt-2 uppercase tracking-widest">Çevrimiçi & Sağlıklı</div>
+    </div>
+</div>
+
+<!-- ANA GRID: Grafik + Kritik Bildirimler + Son Hareketler -->
+<div class="grid grid-cols-5 gap-6">
+
+    <!-- STOK DAĞILIM GRAFİĞİ (3/5) -->
+    <div class="col-span-3 bg-white p-7 rounded-[2rem] border shadow-sm">
+        <div class="flex justify-between items-center mb-5">
+            <h3 class="font-black uppercase text-[10px] tracking-widest text-slate-400">Kategori Stok Dağılımı</h3>
+            <span class="text-[9px] font-bold text-slate-300 uppercase tracking-widest">{{ urunler|length }} Ürün</span>
+        </div>
+        {% if kategori_stok %}
+        <div class="flex items-center gap-8">
+            <div style="width:200px;height:200px;flex-shrink:0">
+                <canvas id="stokChart"></canvas>
+            </div>
+            <div class="flex-1 space-y-2.5" id="chart-legend"></div>
+        </div>
+        {% else %}
+        <div class="h-52 flex flex-col items-center justify-center gap-3 text-slate-300">
+            <div class="text-4xl">📊</div>
+            <div class="font-black uppercase text-xs tracking-[0.15em]">Henüz Veri Yok</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- SAĞ KOLON: Kritik Bildirimler + Son Hareketler (2/5) -->
+    <div class="col-span-2 flex flex-col gap-5">
+
+        <!-- KRİTİK UYARILAR -->
+        <div class="bg-white p-6 rounded-[2rem] border shadow-sm flex-1 overflow-hidden">
+            <div class="flex items-center gap-2 mb-4">
+                {% if kritik_sayisi > 0 %}
+                <span class="w-2.5 h-2.5 bg-red-500 rounded-full animate-pulse flex-shrink-0"></span>
+                {% endif %}
+                <h3 class="font-black uppercase text-[10px] tracking-widest text-slate-400">Kritik Stok Uyarıları</h3>
+                {% if kritik_sayisi > 0 %}
+                <span class="ml-auto bg-red-100 text-red-600 text-[9px] font-black px-2 py-0.5 rounded-full">{{ kritik_sayisi }}</span>
+                {% endif %}
+            </div>
+
+            {% if kritik_urunler %}
+            <div class="space-y-2 overflow-y-auto" style="max-height: 180px;">
+                {% for u in kritik_urunler %}
+                <a href="/urun/{{ u.id }}" class="flex items-center gap-3 p-3 bg-red-50 border border-red-100 rounded-2xl hover:bg-red-100 transition-all duration-200">
+                    <img src="{{ url_for('static', filename='uploads/' + u.resim) if u.resim else url_for('static', filename='uploads/minnes_logo.jpeg') }}"
+                         class="w-9 h-9 rounded-xl object-cover flex-shrink-0">
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-black text-slate-800 truncate">{{ u.ad }}</div>
+                        <div class="text-[10px] text-slate-400 truncate">{{ u.marka }} {{ u.model }}</div>
+                    </div>
+                    <div class="text-right flex-shrink-0">
+                        <div class="text-base font-black text-red-600">{{ u.mevcut_stok }}</div>
+                        <div class="text-[9px] text-red-400 font-bold">min {{ u.kritik_seviye }}</div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="flex flex-col items-center justify-center gap-2 py-6">
+                <div class="w-12 h-12 bg-green-50 rounded-2xl flex items-center justify-center text-2xl">✓</div>
+                <div class="text-[10px] font-bold text-green-500 uppercase tracking-widest">Tüm Stoklar Normal</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- SON HAREKETLER -->
+        <div class="bg-white p-6 rounded-[2rem] border shadow-sm flex-1 overflow-hidden">
+            <h3 class="font-black uppercase text-[10px] tracking-widest text-slate-400 mb-4">Son Hareketler</h3>
+            {% if son_hareketler %}
+            <div class="space-y-1.5 overflow-y-auto" style="max-height: 160px;">
+                {% for h in son_hareketler %}
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl {% if h.tip == 'GİRİŞ' %}bg-green-50{% else %}bg-orange-50{% endif %}">
+                    <div class="flex items-center gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full flex-shrink-0 {% if h.tip == 'GİRİŞ' %}bg-green-500{% else %}bg-orange-400{% endif %}"></span>
+                        <span class="text-[11px] font-bold text-slate-700 truncate max-w-[120px]">{{ h.ad }}</span>
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <span class="text-[9px] font-black {% if h.tip == 'GİRİŞ' %}text-green-600{% else %}text-orange-500{% endif %}">{{ h.tip }} {{ h.miktar }}</span>
+                        <span class="text-[9px] text-slate-300">{{ h.tarih[:5] if h.tarih else '' }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="flex items-center justify-center h-24 text-slate-300 text-xs font-bold uppercase tracking-widest">Henüz Hareket Yok</div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+
+<!-- STOK & ALİŞ FİYAT LİSTESİ -->
+<div class="mt-6 bg-white rounded-[2rem] border border-slate-100 shadow-sm overflow-hidden">
+    <div class="flex items-center justify-between px-7 py-4 border-b border-slate-50">
+        <h3 class="font-black uppercase text-[10px] tracking-widest text-slate-400">Stok & Alış Fiyat Listesi</h3>
+        <span class="text-[9px] font-bold text-slate-300 uppercase tracking-widest">{{ urunler|length }} Ürün</span>
+    </div>
+    <div class="overflow-y-auto" style="max-height: 340px;">
+        <table class="w-full text-left">
+            <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-100">
+                <tr>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">Ürün</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">Kategori</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">Marka / Model</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest">Birim</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest text-right">Alış Fiyatı</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest text-right">Stok</th>
+                    <th class="px-5 py-3 text-[9px] font-bold text-slate-400 uppercase tracking-widest text-right">Toplam Değer</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in urunler %}
+                <tr class="border-b border-slate-50 last:border-0 hover:bg-slate-50/60 transition-colors">
+                    <td class="px-5 py-3">
+                        <div class="flex items-center gap-3">
+                            <img src="{{ url_for('static', filename='uploads/' + u.resim) if u.resim else url_for('static', filename='uploads/minnes_logo.jpeg') }}"
+                                 class="w-8 h-8 rounded-lg object-cover flex-shrink-0">
+                            <span class="text-xs font-semibold text-slate-700">{{ u.ad }}</span>
+                        </div>
+                    </td>
+                    <td class="px-5 py-3 text-xs text-slate-500">{{ u.kategori or '—' }}</td>
+                    <td class="px-5 py-3">
+                        <div class="text-xs font-semibold text-slate-600">{{ u.marka }}</div>
+                        {% if u.model %}<div class="text-[10px] text-slate-400">{{ u.model }}</div>{% endif %}
+                    </td>
+                    <td class="px-5 py-3">
+                        <span class="text-[10px] text-slate-400 font-semibold">{{ u.birim or 'Adet' }}</span>
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                        {% if u.birim_fiyat %}
+                        <span class="text-sm font-black text-slate-800">{{ u.birim_fiyat }}</span>
+                        <span class="text-[10px] text-slate-400 ml-1">{{ u.para_birimi }}</span>
+                        {% else %}
+                        <span class="text-slate-300 text-xs">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                        <span class="text-sm font-bold {% if u.mevcut_stok <= u.kritik_seviye %}text-red-500{% else %}text-slate-700{% endif %}">{{ u.mevcut_stok }}</span>
+                        <span class="text-[10px] text-slate-400 ml-0.5">{{ u.birim or 'Adet' }}</span>
+                    </td>
+                    <td class="px-5 py-3 text-right">
+                        {% set deger = u.mevcut_stok * u.birim_fiyat %}
+                        {% if deger > 0 %}
+                        <span class="text-sm font-black text-slate-800">{{ deger | round(2) }}</span>
+                        <span class="text-[10px] text-slate-400 ml-1">{{ u.para_birimi }}</span>
+                        {% else %}
+                        <span class="text-slate-300 text-xs">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not urunler %}
+                <tr>
+                    <td colspan="7" class="px-5 py-12 text-center text-slate-300 text-xs font-bold uppercase tracking-widest">
+                        Henüz Ürün Kaydı Yok
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// COUNTER ANİMASYONU
+function animateCounter(el, target, isCurrency) {
+    if (target === 0) { el.textContent = isCurrency ? '0,00 ₺' : '0'; return; }
+    let current = 0;
+    const duration = 900;
+    const steps = 50;
+    const step = target / steps;
+    const interval = duration / steps;
+    const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        if (isCurrency) {
+            el.textContent = current.toLocaleString('tr-TR', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' ₺';
+        } else {
+            el.textContent = Math.floor(current);
+        }
+        if (current >= target) clearInterval(timer);
+    }, interval);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    animateCounter(document.getElementById('counter-deger'), {{ toplam_deger }}, true);
+    animateCounter(document.getElementById('counter-kritik'), {{ kritik_sayisi }}, false);
+    animateCounter(document.getElementById('counter-urun'), {{ urunler|length }}, false);
+});
+
+// CHART.JS DONUT GRAFİK
+{% if kategori_stok %}
+const kategoriler = {{ kategori_stok.keys() | list | tojson }};
+const stokVerisi = {{ kategori_stok.values() | list | tojson }};
+const renkler = ['#0094CE','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#f97316','#ec4899','#14b8a6'];
+
+const ctx = document.getElementById('stokChart').getContext('2d');
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: kategoriler,
+        datasets: [{
+            data: stokVerisi,
+            backgroundColor: renkler.slice(0, kategoriler.length),
+            borderWidth: 0,
+            hoverOffset: 10
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: true,
+        cutout: '70%',
+        animation: { animateRotate: true, duration: 900 },
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.raw} adet` } }
+        }
+    }
+});
+
+const toplam = stokVerisi.reduce((a, b) => a + b, 0);
+const legend = document.getElementById('chart-legend');
+kategoriler.forEach((k, i) => {
+    const pct = toplam > 0 ? Math.round(stokVerisi[i] / toplam * 100) : 0;
+    legend.innerHTML += `
+        <div class="flex items-center justify-between gap-2 group cursor-default">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${renkler[i % renkler.length]}"></span>
+                <span class="text-[11px] font-semibold text-slate-600 truncate">${k}</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+                <span class="text-[11px] font-black text-slate-800">${stokVerisi[i]}</span>
+                <span class="text-[9px] text-slate-400 font-bold bg-slate-100 px-1.5 py-0.5 rounded-full">${pct}%</span>
+            </div>
+        </div>`;
+});
+{% endif %}
+</script>
+{% endblock %}

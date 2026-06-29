@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minnes Stok Takibi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://maxcdn.bootstrapcdn.com/font-awesome/4.4.0/css/font-awesome.min.css" rel="stylesheet">    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --minnes-blue: #0094CE;
+            --ease-out:    cubic-bezier(0.23, 1, 0.32, 1);
+            --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        * { font-family: 'Inter', sans-serif !important; }
+        body { background-color: #F8FAFC; color: #1e293b; overflow: hidden; }
+
+        /* ── Navigation ─────────────────────────────────────── */
+        .nav-link {
+            padding: 0.85rem 1.4rem 0.85rem 1.6rem;
+            font-weight: 600;
+            font-size: 0.82rem;
+            display: block;
+            color: #64748b;
+            border-left: 3px solid transparent;
+            position: relative;
+            transition: background   180ms var(--ease-out),
+                        border-color 180ms var(--ease-out),
+                        color        180ms var(--ease-out),
+                        transform    180ms var(--ease-out);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .nav-link:hover:not(.nav-active) {
+                background: linear-gradient(90deg, rgba(0,148,206,0.07) 0%, transparent 100%);
+                border-left-color: rgba(0,148,206,0.35);
+                color: var(--minnes-blue);
+                transform: translateX(3px);
+            }
+        }
+        .nav-active {
+            background: linear-gradient(90deg, rgba(0,148,206,0.13) 0%, transparent 100%) !important;
+            border-left-color: var(--minnes-blue) !important;
+            color: var(--minnes-blue) !important;
+            font-weight: 800 !important;
+        }
+
+        /* ── App header ──────────────────────────────────────── */
+        .app-title-minnes {
+            color: var(--minnes-blue);
+            font-weight: 400;
+            font-size: 1.55rem;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            line-height: 1;
+        }
+        .app-title-sub {
+            color: #94a3b8;
+            font-weight: 500;
+            font-size: 0.6rem;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+        }
+
+        /* ── Page titles ─────────────────────────────────────── */
+        .page-header {
+            font-family: 'Inter', sans-serif !important;
+            font-weight: 800 !important;
+            font-size: 1.85rem !important;
+            color: #111827 !important;
+            letter-spacing: -0.02em !important;
+            font-style: normal !important;
+        }
+        .page-sub {
+            color: #64748b !important;
+            font-size: 0.85rem !important;
+            font-weight: 500 !important;
+        }
+
+        /* ── Inputs ──────────────────────────────────────────── */
+        input, select, textarea {
+            border: 1.5px solid #E2E8F0 !important;
+            border-radius: 12px !important;
+            padding: 11px 16px !important;
+            outline: none !important;
+            background: white !important;
+            transition: border-color 150ms var(--ease-out),
+                        box-shadow   150ms var(--ease-out) !important;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--minnes-blue) !important;
+            box-shadow: 0 0 0 3px rgba(0, 148, 206, 0.12) !important;
+        }
+        label {
+            font-size: 11px; font-weight: 500 !important; color: #94A3B8;
+            text-transform: uppercase; margin-bottom: 5px; display: block;
+            margin-left: 4px; font-style: normal !important;
+        }
+
+        /* ── Buttons ─────────────────────────────────────────── */
+        .btn-minnes {
+            background-color: var(--minnes-blue) !important;
+            color: white !important;
+            font-weight: 800 !important;
+            text-transform: uppercase;
+            border-radius: 12px;
+            transition: transform    160ms var(--ease-out),
+                        box-shadow   160ms var(--ease-out),
+                        filter       160ms var(--ease-out) !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            cursor: pointer;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-minnes:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 12px 28px rgba(0, 148, 206, 0.3);
+                filter: brightness(1.08);
+            }
+            .btn-minnes:hover::after { left: 100%; }
+        }
+        .btn-minnes:active {
+            transform: scale(0.97) !important;
+            box-shadow: 0 4px 12px rgba(0, 148, 206, 0.18) !important;
+            transition-duration: 90ms !important;
+        }
+        .btn-minnes::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+            transition: left 500ms var(--ease-in-out);
+            pointer-events: none;
+        }
+        .btn-gray {
+            background-color: #F1F5F9 !important;
+            color: #64748B !important;
+            font-weight: 700 !important;
+            border-radius: 12px;
+            transition: background-color 150ms var(--ease-out),
+                        color           150ms var(--ease-out),
+                        transform       150ms var(--ease-out);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-gray:hover {
+                background-color: #E2E8F0 !important;
+                color: #1E293B !important;
+            }
+        }
+        .btn-gray:active { transform: scale(0.97); transition-duration: 80ms; }
+
+        /* ── Critical stock row ───────────────────────────────── */
+        @keyframes kritik-satir {
+            0%, 100% { background-color: rgba(254, 242, 242, 0.7); }
+            50%       { background-color: rgba(254, 202, 202, 0.55); }
+        }
+        .kritik-satir {
+            animation: rowIn 240ms var(--ease-out) both,
+                       kritik-satir 1.8s ease-in-out 280ms infinite;
+        }
+
+        /* ── Page & row entrances ─────────────────────────────── */
+        @keyframes pageEnter {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        main { animation: pageEnter 120ms ease-out forwards; }
+
+        @keyframes rowIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes loginCardIn {
+            from { opacity: 0; transform: scale(0.95) translateY(12px); }
+            to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .login-card { animation: loginCardIn 380ms var(--ease-spring) 80ms both; }
+
+        /* ── Table row hover ─────────────────────────────────── */
+        .satir-hover td { transition: background-color 180ms var(--ease-out); }
+        @media (hover: hover) and (pointer: fine) {
+            .satir-hover:hover td { background-color: #f1f5f9; cursor: pointer; }
+        }
+
+        /* ── Modal animation system ──────────────────────────── */
+        [data-modal] {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 220ms var(--ease-out);
+        }
+        [data-modal].open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        [data-modal] > div {
+            transform: scale(0.95) translateY(8px);
+            opacity: 0;
+            transition: transform 300ms var(--ease-spring),
+                        opacity   250ms var(--ease-out);
+        }
+        [data-modal].open > div {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        /* ── Reduced motion ──────────────────────────────────── */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+    </style>
+</head>
+<body class="flex h-screen">
+    <aside class="w-52 bg-white border-r border-slate-200 flex flex-col shrink-0">
+        <div class="px-6 py-6 text-center border-b border-slate-100">
+            <img src="https://lh3.googleusercontent.com/d/1vJxi7_uoDqPhPraVVS6MtcHZ2BJrDWvq" class="w-16 mx-auto mb-3">
+            <div class="app-title-minnes">MİNNES</div>
+            <div class="app-title-sub mt-1">STOK TAKİBİ</div>
+        </div>
+        <nav class="flex-1 mt-3 py-2">
+            <a href="/talep" class="nav-link {% if request.path == '/talep' %}nav-active{% endif %}">Talep Ekranı</a>
+            <a href="/gecmis" class="nav-link {% if request.path == '/gecmis' %}nav-active{% endif %}">İşlem Geçmişi</a>
+            <a href="/stoklar" class="nav-link {% if request.path == '/stoklar' %}nav-active{% endif %}">Stok Yönetimi</a>
+            <a href="/" class="nav-link {% if request.path == '/' %}nav-active{% endif %}">Yönetim Paneli</a>
+        </nav>
+
+        <!-- Depo Sorumlusu -->
+        <div class="px-4 py-4 border-t border-slate-100">
+            <div class="flex items-center justify-between mb-2.5 px-1">
+                <span class="text-[9px] uppercase tracking-widest text-slate-400 font-semibold">Depo Sorumlusu</span>
+                {% if depo_sorumlusu.ad %}
+                <button onclick="openModal('sorumlu-modal')"
+                        title="Düzenle"
+                        class="text-slate-300 hover:text-blue-400 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15.828A2 2 0 019 16.5H7.5v-1.5A2 2 0 019 13z"/>
+                    </svg>
+                </button>
+                {% endif %}
+            </div>
+            {% if depo_sorumlusu.ad %}
+            <div class="flex items-center gap-2.5 bg-slate-50 rounded-2xl p-2.5 cursor-pointer hover:bg-slate-100 transition-colors"
+                 onclick="openModal('sorumlu-modal')">
+                {% if depo_sorumlusu.foto %}
+                <img src="{{ url_for('static', filename='uploads/' + depo_sorumlusu.foto) }}"
+                     class="w-10 h-10 rounded-xl object-cover flex-shrink-0 border border-slate-100">
+                {% else %}
+                <div class="w-10 h-10 rounded-xl flex-shrink-0 flex items-center justify-center font-black text-sm"
+                     style="background:rgba(0,148,206,0.1); color:#0094CE;">
+                    {{ depo_sorumlusu.ad[0] }}
+                </div>
+                {% endif %}
+                <div class="min-w-0">
+                    <div class="text-[11px] font-bold text-slate-700 truncate">{{ depo_sorumlusu.ad }}</div>
+                    {% if depo_sorumlusu.birim %}
+                    <div class="text-[9px] text-slate-400 font-semibold uppercase tracking-wide truncate mt-0.5">{{ depo_sorumlusu.birim }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% else %}
+            <button onclick="openModal('sorumlu-modal')"
+                    class="w-full text-[9px] text-slate-300 hover:text-blue-400 border border-dashed border-slate-200 hover:border-blue-300 rounded-xl py-2.5 transition-colors font-semibold uppercase tracking-wide">
+                + Sorumlu Ekle
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Geliştirici imzası + çıkış -->
+        <div class="px-5 py-4 border-t border-slate-100">
+            {% if session.get('admin') %}
+            <a href="/logout" class="flex items-center gap-2 text-[10px] font-bold text-slate-400 hover:text-red-500 transition-colors mb-3 uppercase tracking-widest">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/>
+                </svg>
+                Çıkış Yap
+            </a>
+            {% endif %}
+            <div class="text-[9px] uppercase tracking-widest text-slate-400 font-semibold mb-1">Geliştirici</div>
+            <div class="text-[11px] font-semibold text-slate-600" style="letter-spacing:0.01em">Barış Özyapışoğlu</div>
+            <div class="text-[9px] text-slate-400 mt-0.5">© 2026 · Minnes Stok Takip</div>
+        </div>
+    </aside>
+
+    <!-- Depo Sorumlusu Düzenleme Modali -->
+    <div id="sorumlu-modal" data-modal class="fixed inset-0 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center z-50 p-4" onclick="if(event.target===this)closeModal('sorumlu-modal')">
+        <div class="bg-white w-full max-w-sm rounded-[2rem] p-8 shadow-2xl">
+            <h3 class="text-base font-black uppercase mb-6" style="color:#0094CE">Depo Sorumlusu</h3>
+            <form action="/depo_sorumlusu_kaydet" method="POST" enctype="multipart/form-data" class="space-y-4 text-left">
+                <div>
+                    <label>Ad Soyad</label>
+                    <input type="text" name="depo_ad" value="{{ depo_sorumlusu.ad or '' }}" placeholder="Ad Soyad" class="w-full">
+                </div>
+                <div>
+                    <label>Birim / Unvan</label>
+                    <input type="text" name="depo_birim" value="{{ depo_sorumlusu.birim or '' }}" placeholder="Depo Sorumlusu" class="w-full">
+                </div>
+                <div>
+                    <label>Fotoğraf <span class="text-slate-300 font-normal normal-case">(opsiyonel)</span></label>
+                    <input type="file" name="depo_foto" accept="image/*" class="w-full bg-slate-50 text-xs border-dashed border-2 p-2">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" onclick="closeModal('sorumlu-modal')"
+                            class="btn-gray flex-1 py-3 text-xs uppercase">İptal</button>
+                    <button type="submit" class="btn-minnes flex-[2] py-3 text-sm text-white">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <main class="flex-1 overflow-y-auto p-10">
+        {% block content %}{% endblock %}
+    </main>
+    <script>
+    function openModal(id) {
+        const el = document.getElementById(id);
+        requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
+    }
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+    }
+    </script>
+</body>
+</html>
